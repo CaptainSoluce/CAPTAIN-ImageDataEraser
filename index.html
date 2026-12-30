@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTAIN-ImageDataEraser : redimensionner, compresser et nettoyer des images</title>
+<meta name="description" content="Redimensionne, compresse et convertit des images en WebP, et supprime leurs métadonnées GPS.">
+<link rel="canonical" href="https://www.captainsoluce.fr/captain-imagedataeraser">
+<style>
+:where(*,*::before,*::after){box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent}
+:where(body){font-family:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5;color:#212529}
+:where(button,input,select,textarea){font:inherit}
+:where(p){margin:0 0 16px}
+:where(.btn){display:inline-block;padding:7.2px 21.6px;border:1px solid transparent;border-radius:10px;cursor:pointer;text-decoration:none;color:inherit;background:none}
+:where(.btn-primary){background:#da2525;border-color:#da2525;color:#fff}
+:where(.btn-secondary){background:#001a39;border-color:#001a39;color:#fff}
+:where(.btn-outline-secondary){border-color:#001a39;color:#001a39}
+:where(.btn-sm){padding:4px 10px;font-size:14px}
+:where(.form-control,.form-select){display:block;width:100%;padding:6px 12px;border:0;border-radius:6.4px;background:#f0f0f0;color:#212529;font-size:16px}
+:where(.form-range){width:100%}
+#outil{display:flow-root;text-align:center}
+</style>
+</head>
+<body>
+<div id="outil">
+<style>
+.imt{max-width:980px;margin:0 auto;padding:24px 0;color:#212529;font-size:16px;line-height:1.55}
+.imt *,.imt *::before,.imt *::after{box-sizing:border-box}
+.imt-title{font-size:1.7rem;line-height:1.2;margin:0 0 8px;font-weight:700}
+.imt-sub{color:#5d6b78;margin:0 0 20px}
+.imt-drop{border:2px dashed #b8c2cc;border-radius:8px;background:#fff;padding:28px 18px;text-align:center;transition:background .15s,border-color .15s}
+.imt-drop.over{background:#eef7f8;border-color:var(--bs-primary,#00707a)}
+.imt-drop p{margin:0 0 10px}
+.imt-mute{color:#5d6b78;font-size:.88rem}
+.imt-box{background:#fff;border:1px solid #d3d9df;border-radius:6px;padding:16px 18px;margin-top:14px}
+.imt-box h3{font-size:1.05rem;margin:0 0 10px;font-weight:700}
+.imt-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;align-items:end}
+.imt-set label{display:block;font-size:.88rem;font-weight:600;color:#3d4852;margin:0 0 4px}
+.imt-pair{display:flex;gap:6px}
+.imt-pair .form-select{flex:1.4}.imt-pair .form-control{flex:1;min-width:0}
+.imt-check{display:flex;align-items:center;gap:6px;font-size:.92rem;margin:0}
+.imt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.imt-sum{font-weight:600;margin-right:auto}
+.imt-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.imt-item{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;background:#fff;border:1px solid #d3d9df;border-radius:6px;padding:8px}
+.imt-item.sel{border-color:var(--bs-primary,#00707a);box-shadow:0 0 0 1px var(--bs-primary,#00707a)}
+.imt-thumb{width:72px;height:72px;object-fit:contain;border-radius:4px;background:repeating-conic-gradient(#f1f3f5 0 25%,#e3e7eb 0 50%) 0 0/12px 12px}
+.imt-name{font-weight:600;overflow-wrap:anywhere;font-size:.95rem}
+.imt-info{font-size:.86rem;color:#5d6b78;font-variant-numeric:tabular-nums}
+.imt-info b{color:#212529}
+.imt-gain{font-weight:700;color:#1a7f37}.imt-gain.bad{color:#c0392b}
+.imt-tag{display:inline-block;font-size:.74rem;padding:1px 7px;border-radius:9px;background:#eef1f4;margin:4px 4px 0 0}
+.imt-tag.warn{background:#fff3cd;color:#7a5600}
+.imt-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.imt-pal{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.imt-canvas{max-width:100%;height:auto;cursor:crosshair;border-radius:4px;display:block;background:repeating-conic-gradient(#f1f3f5 0 25%,#e3e7eb 0 50%) 0 0/16px 16px}
+.imt-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.imt-swatch{border:1px solid #d3d9df;border-radius:6px;overflow:hidden;cursor:pointer;background:#fff;padding:0;text-align:left;font:inherit}
+.imt-swatch i{display:block;height:46px}
+.imt-swatch span{display:block;padding:4px 8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:#212529}
+.imt-swatch small{display:block;padding:0 8px 5px;color:#5d6b78;font-size:.75rem}
+.imt-picked{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:13px/1.4 ui-monospace,Consolas,monospace}
+.imt-picked i{width:38px;height:38px;border-radius:6px;border:1px solid #d3d9df;flex:none}
+.imt-empty{color:#5d6b78;font-size:.92rem}
+@media (max-width:640px){.imt-item{grid-template-columns:56px 1fr}.imt-thumb{width:56px;height:56px}.imt-acts{grid-column:1/-1;justify-content:flex-start}.imt-pal{grid-template-columns:1fr}}
+</style><div class="imt" id="imt">
+  <div class="imt-title">Redimensionner, compresser et nettoyer vos images</div>
+  <p class="imt-sub">Réduisez le poids de vos images avant de les mettre en ligne, convertissez-les en WebP, supprimez leurs métadonnées (position GPS, appareil) et récupérez leurs couleurs. Tout se fait dans votre navigateur : vos images ne sont envoyées nulle part.</p>
+
+  <div class="imt-drop" id="imt-drop">
+    <p><strong>Déposez vos images ici</strong> ou</p>
+    <button type="button" class="btn btn-primary" id="imt-pick">Choisir des images</button>
+    <input type="file" id="imt-file" accept="image/*" multiple="" hidden=""/>
+    <p class="imt-mute" style="margin:10px 0 0">JPEG, PNG, WebP, GIF (première image), BMP, AVIF selon le navigateur. Le format HEIC des iPhone n’est lu que par Safari.</p>
+  </div>
+
+  <div class="imt-box">
+    <h3>Réglages</h3>
+    <div class="imt-set">
+      <div>
+        <label for="imt-fmt">Format de sortie</label>
+        <select class="form-select" id="imt-fmt">
+          <option value="webp">WebP (recommandé pour le web)</option>
+          <option value="jpeg">JPEG</option>
+          <option value="png">PNG (sans perte, plus lourd)</option>
+          <option value="same">Garder le format d’origine</option>
+        </select>
+      </div>
+      <div>
+        <label for="imt-q">Qualité : <span id="imt-qv">80</span> %</label>
+        <input type="range" class="form-range" id="imt-q" min="40" max="100" step="1" value="80"/>
+      </div>
+      <div>
+        <label for="imt-mode">Taille</label>
+        <div class="imt-pair">
+          <select class="form-select" id="imt-mode">
+            <option value="none">Taille d’origine</option>
+            <option value="long" selected="">Côté le plus long (px)</option>
+            <option value="w">Largeur max (px)</option>
+            <option value="h">Hauteur max (px)</option>
+            <option value="pct">Pourcentage (%)</option>
+          </select>
+          <input type="number" class="form-control" id="imt-size" value="1920" min="1" max="20000" aria-label="Valeur de taille"/>
+        </div>
+      </div>
+      <div>
+        <label class="imt-check"><input type="checkbox" id="imt-noup" checked=""/> Ne jamais agrandir</label>
+        <label class="imt-check" style="margin-top:6px">Fond (JPEG) <input type="color" id="imt-bg" value="#ffffff" aria-label="Couleur de fond pour la transparence"/></label>
+      </div>
+    </div>
+    <p class="imt-mute" style="margin:12px 0 0">Les métadonnées (position GPS, appareil, date de prise de vue) sont toujours supprimées des images produites. L’orientation de la photo est conservée. Une qualité de 75 à 85 % est un bon compromis pour le web.</p>
+  </div>
+
+  <div class="imt-bar">
+    <span class="imt-sum" id="imt-sum">Aucune image pour l’instant.</span>
+    <button type="button" class="btn btn-primary" id="imt-all" disabled="">Tout télécharger</button>
+    <button type="button" class="btn btn-secondary" id="imt-clear" disabled="">Tout retirer</button>
+  </div>
+  <div class="imt-list" id="imt-list"></div>
+
+  <div class="imt-box">
+    <h3>Couleurs de l’image</h3>
+    <div id="imt-pal-empty" class="imt-empty">Ajoutez une image puis cliquez sur « Couleurs » pour voir sa palette. Cliquez ensuite sur l’image pour relever la couleur d’un point précis.</div>
+    <div class="imt-pal" id="imt-pal" hidden="">
+      <div><canvas class="imt-canvas" id="imt-cv" aria-label="Aperçu : cliquez pour relever une couleur"></canvas></div>
+      <div>
+        <div class="imt-picked" id="imt-picked" hidden=""><i id="imt-pk-sw"></i><div id="imt-pk-txt"></div></div>
+        <p class="imt-mute" style="margin:0 0 8px">Couleurs dominantes, de la plus présente à la moins présente. Cliquez sur une couleur pour copier son code.</p>
+        <div class="imt-sw" id="imt-sw"></div>
+      </div>
+    </div>
+  </div>
+</div><script>
+(function () {
+  var root = document.getElementById("imt");
+  if (!root || root._imtReady) return;
+  root._imtReady = true;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, props, kids) {
+    var n = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      if (k === "text") n.textContent = props[k];
+      else if (k === "class") n.className = props[k];
+      else if (k === "on") Object.keys(props.on).forEach(function (e) { n.addEventListener(e, props.on[e]); });
+      else n.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { if (c != null) n.append(c); });
+    return n;
+  };
+  var sizeTxt = function (b) {
+    return b >= 1048576 ? (b / 1048576).toLocaleString("fr-FR", {maximumFractionDigits: 1}) + " Mo"
+      : Math.max(1, Math.round(b / 1024)).toLocaleString("fr-FR") + " Ko";
+  };
+  var hex = function (r, g, b) { return "#" + [r, g, b].map(function (v) { return v.toString(16).padStart(2, "0"); }).join(""); };
+  var copy = async function (t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
+
+  var items = [], seq = 0, selected = null;
+  var EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"};
+
+  /* ---------- Lecture des métadonnées (pour informer, elles sont supprimées à l’export) ---------- */
+  async function inspect(file) {
+    var res = {meta: false, gps: false, camera: ""};
+    try {
+      var buf = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
+      var find = function (s, from) {
+        outer: for (var i = from || 0; i + s.length !== buf.length + 1; i++) {
+          for (var j = 0; j !== s.length; j++) if (buf[i + j] !== s.charCodeAt(j)) continue outer;
+          return i;
+        }
+        return -1;
+      };
+      var ex = find("Exif\0\0");
+      if (ex === -1) {
+        if (find("eXIf") !== -1 || find("EXIF") !== -1 || find("http://ns.adobe.com/xap") !== -1) res.meta = true;
+        return res;
+      }
+      res.meta = true;
+      var t = ex + 6, dv = new DataView(buf.buffer);
+      var le = buf[t] === 0x49;
+      var u16 = function (o) { return dv.getUint16(t + o, le); }, u32 = function (o) { return dv.getUint32(t + o, le); };
+      var ifd = u32(4), n = u16(ifd);
+      for (var k = 0; k !== n; k++) {
+        var e = ifd + 2 + k * 12, tag = u16(e), cnt = u32(e + 4);
+        if (tag === 0x8825) { var g = u32(e + 8); if (u16(g) > 1) res.gps = true; }
+        if (tag === 0x0110 || tag === 0x010f) {
+          var off = cnt > 4 ? u32(e + 8) : e + 8, s = "";
+          for (var c = 0; c !== Math.min(cnt, 64); c++) { var ch = buf[t + off + c]; if (!ch) break; s += String.fromCharCode(ch); }
+          s = s.trim();
+          if (s && res.camera.indexOf(s) === -1) res.camera = (res.camera ? res.camera + " " : "") + s;
+        }
+      }
+    } catch (e) {}
+    return res;
+  }
+
+  /* ---------- Traitement d’une image ---------- */
+  function target(w, h) {
+    var mode = $("imt-mode").value, v = Math.max(1, parseFloat($("imt-size").value) || 0), s = 1;
+    if (mode === "long") s = v / Math.max(w, h);
+    else if (mode === "w") s = v / w;
+    else if (mode === "h") s = v / h;
+    else if (mode === "pct") s = v / 100;
+    if ($("imt-noup").checked && s > 1) s = 1;
+    return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))];
+  }
+  function outType(file) {
+    var f = $("imt-fmt").value;
+    if (f !== "same") return "image/" + f;
+    return EXT[file.type] ? file.type : "image/png";
+  }
+  async function render(it) {
+    var my = ++it.job;
+    it.info.textContent = "Traitement…";
+    try {
+      if (!it.bmp) it.bmp = await createImageBitmap(it.file);
+      var W = it.bmp.width, H = it.bmp.height, d = target(W, H), type = outType(it.file);
+      var src = it.bmp, sw = W, sh = H;
+      while (sw / 2 >= d[0] && sh / 2 >= d[1]) {
+        var tmp = document.createElement("canvas");
+        tmp.width = Math.round(sw / 2); tmp.height = Math.round(sh / 2);
+        var tc = tmp.getContext("2d"); tc.imageSmoothingQuality = "high";
+        tc.drawImage(src, 0, 0, tmp.width, tmp.height);
+        src = tmp; sw = tmp.width; sh = tmp.height;
+      }
+      var cv = document.createElement("canvas");
+      cv.width = d[0]; cv.height = d[1];
+      var ctx = cv.getContext("2d");
+      if (type === "image/jpeg") { ctx.fillStyle = $("imt-bg").value; ctx.fillRect(0, 0, d[0], d[1]); }
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(src, 0, 0, d[0], d[1]);
+      var q = parseInt($("imt-q").value, 10) / 100;
+      var blob = await new Promise(function (r) { cv.toBlob(r, type, q); });
+      if (my !== it.job) return;
+      if (!blob) throw new Error("export impossible");
+      it.out = blob; it.dim = [W, H]; it.odim = d;
+      var base = it.file.name.replace(/\.[^.]+$/, "") || "image";
+      var ext = EXT[blob.type] || "png";
+      it.outName = base + (blob.type === it.file.type && d[0] === W ? "-optimise" : d[0] !== W ? "-" + d[0] + "px" : "") + "." + ext;
+      var gain = Math.round((1 - blob.size / it.file.size) * 100);
+      it.info.textContent = "";
+      it.info.append(
+        W + "×" + H + " · " + sizeTxt(it.file.size) + "  →  ",
+        el("b", {text: d[0] + "×" + d[1] + " · " + sizeTxt(blob.size) + " (" + ext.toUpperCase() + ")"}), " ",
+        el("span", {class: "imt-gain" + (gain < 0 ? " bad" : ""), text: (gain > 0 ? "−" : "+") + Math.abs(gain) + " %"})
+      );
+      if (blob.type !== type) it.info.append(el("div", {class: "imt-mute", text: "Ce navigateur ne sait pas produire ce format : image enregistrée en " + ext.toUpperCase() + "."}));
+      it.dl.disabled = false;
+    } catch (e) {
+      if (my !== it.job) return;
+      it.out = null; it.dl.disabled = true;
+      it.info.textContent = "Image illisible par ce navigateur (" + (it.file.type || "format inconnu") + ").";
+    }
+    summary();
+  }
+  function summary() {
+    var ok = items.filter(function (i) { return i.out; });
+    $("imt-all").disabled = !ok.length;
+    $("imt-clear").disabled = !items.length;
+    if (!items.length) { $("imt-sum").textContent = "Aucune image pour l’instant."; return; }
+    var a = 0, b = 0;
+    ok.forEach(function (i) { a += i.file.size; b += i.out.size; });
+    $("imt-sum").textContent = items.length + " image" + (items.length > 1 ? "s" : "") +
+      (ok.length ? " · " + sizeTxt(a) + " → " + sizeTxt(b) + " (" + (a >= b ? "−" : "+") + Math.abs(Math.round((1 - b / a) * 100)) + " %)" : "");
+  }
+  var timer;
+  function renderAll() { clearTimeout(timer); timer = setTimeout(function () { items.forEach(render); }, 250); }
+
+  function save(it) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(it.out); a.download = it.outName;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 15000);
+  }
+
+  async function add(files) {
+    for (const f of Array.from(files)) {
+      if (!/^image\//.test(f.type) && !/\.(heic|heif|avif|webp|jpe?g|png|gif|bmp)$/i.test(f.name)) continue;
+      var it = {id: ++seq, file: f, job: 0, url: URL.createObjectURL(f)};
+      it.info = el("div", {class: "imt-info"});
+      it.tags = el("div");
+      it.dl = el("button", {type: "button", class: "btn btn-sm btn-primary", text: "Télécharger", disabled: "", on: {click: (function (x) { return function () { if (x.out) save(x); }; })(it)}});
+      it.row = el("div", {class: "imt-item"}, [
+        el("img", {class: "imt-thumb", src: it.url, alt: ""}),
+        el("div", null, [el("div", {class: "imt-name", text: f.name}), it.info, it.tags]),
+        el("div", {class: "imt-acts"}, [
+          it.dl,
+          el("button", {type: "button", class: "btn btn-sm btn-secondary", text: "Couleurs", on: {click: (function (x) { return function () { palette(x); }; })(it)}}),
+          el("button", {type: "button", class: "btn btn-sm btn-outline-secondary", text: "Retirer", on: {click: (function (x) { return function () { remove(x); }; })(it)}})
+        ])
+      ]);
+      $("imt-list").append(it.row);
+      items.push(it);
+      inspect(f).then((function (x) { return function (m) {
+        if (m.gps) x.tags.append(el("span", {class: "imt-tag warn", text: "Position GPS détectée : supprimée à l’export"}));
+        if (m.camera) x.tags.append(el("span", {class: "imt-tag", text: "Appareil : " + m.camera + " (supprimé)"}));
+        if (m.meta && !m.gps && !m.camera) x.tags.append(el("span", {class: "imt-tag", text: "Métadonnées détectées : supprimées à l’export"}));
+      }; })(it));
+      render(it);
+    }
+    summary();
+  }
+  function remove(it) {
+    it.row.remove(); URL.revokeObjectURL(it.url);
+    if (it.bmp && it.bmp.close) it.bmp.close();
+    items = items.filter(function (x) { return x !== it; });
+    if (selected === it) { selected = null; $("imt-pal").hidden = true; $("imt-pal-empty").hidden = false; }
+    summary();
+  }
+
+  /* ---------- Palette et pipette ---------- */
+  async function palette(it) {
+    items.forEach(function (x) { x.row.classList.toggle("sel", x === it); });
+    selected = it;
+    try { if (!it.bmp) it.bmp = await createImageBitmap(it.file); } catch (e) { return alert("Image illisible par ce navigateur."); }
+    var cv = $("imt-cv"), s = Math.min(1, 900 / Math.max(it.bmp.width, it.bmp.height));
+    cv.width = Math.max(1, Math.round(it.bmp.width * s)); cv.height = Math.max(1, Math.round(it.bmp.height * s));
+    var ctx = cv.getContext("2d", {willReadFrequently: true});
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(it.bmp, 0, 0, cv.width, cv.height);
+    $("imt-pal").hidden = false; $("imt-pal-empty").hidden = true; $("imt-picked").hidden = true;
+
+    var sm = document.createElement("canvas"), k = Math.min(1, 96 / Math.max(it.bmp.width, it.bmp.height));
+    sm.width = Math.max(1, Math.round(it.bmp.width * k)); sm.height = Math.max(1, Math.round(it.bmp.height * k));
+    var sc = sm.getContext("2d"); sc.drawImage(it.bmp, 0, 0, sm.width, sm.height);
+    var d = sc.getImageData(0, 0, sm.width, sm.height).data, px = [];
+    for (var i = 0; i !== d.length; i += 4) if (d[i + 3] >= 128) px.push([d[i], d[i + 1], d[i + 2]]);
+    $("imt-sw").textContent = "";
+    if (!px.length) { $("imt-sw").append(el("div", {class: "imt-empty", text: "Image entièrement transparente."})); return; }
+
+    var K = Math.min(8, px.length), lum = function (p) { return p[0] * .299 + p[1] * .587 + p[2] * .114; };
+    var sorted = px.slice().sort(function (a, b) { return lum(a) - lum(b); });
+    var c = [];
+    for (var j = 0; j !== K; j++) c.push(sorted[Math.floor((j + .5) * sorted.length / K)].slice());
+    var assign = new Array(px.length);
+    for (var it2 = 0; it2 !== 12; it2++) {
+      var sum = c.map(function () { return [0, 0, 0, 0]; });
+      px.forEach(function (p, n) {
+        var best = 0, bd = Infinity;
+        for (var m = 0; m !== K; m++) {
+          var dr = p[0] - c[m][0], dg = p[1] - c[m][1], db = p[2] - c[m][2], dd = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+          if (dd < bd) { bd = dd; best = m; }
+        }
+        assign[n] = best; var s2 = sum[best]; s2[0] += p[0]; s2[1] += p[1]; s2[2] += p[2]; s2[3]++;
+      });
+      c = c.map(function (old, m) { var s3 = sum[m]; return s3[3] ? [s3[0] / s3[3], s3[1] / s3[3], s3[2] / s3[3], s3[3]] : [old[0], old[1], old[2], 0]; });
+    }
+    var cl = c.filter(function (x) { return x[3]; }).map(function (x) { return [Math.round(x[0]), Math.round(x[1]), Math.round(x[2]), x[3]]; });
+    var merged = [];
+    cl.sort(function (a, b) { return b[3] - a[3]; }).forEach(function (x) {
+      var near = merged.find(function (y) { return Math.abs(y[0] - x[0]) + Math.abs(y[1] - x[1]) + Math.abs(y[2] - x[2]) < 24; });
+      if (near) near[3] += x[3]; else merged.push(x);
+    });
+    merged.forEach(function (x) {
+      var h = hex(x[0], x[1], x[2]), pct = Math.round(x[3] / px.length * 100);
+      var lab = el("span", {text: h.toUpperCase()});
+      var b = el("button", {type: "button", class: "imt-swatch", title: "Copier " + h, on: {click: async function () {
+        lab.textContent = (await copy(h.toUpperCase())) ? "Copié ✓" : h.toUpperCase();
+        setTimeout(function () { lab.textContent = h.toUpperCase(); }, 1500);
+      }}}, [el("i"), lab, el("small", {text: "rgb(" + x[0] + ", " + x[1] + ", " + x[2] + ") · " + (pct || "<1") + " %"})]);
+      b.firstChild.style.background = h;
+      $("imt-sw").append(b);
+    });
+    $("imt-pal").scrollIntoView({behavior: "smooth", block: "nearest"});
+  }
+  $("imt-cv").addEventListener("click", async function (e) {
+    var cv = this, r = cv.getBoundingClientRect();
+    var x = Math.floor((e.clientX - r.left) * cv.width / r.width), y = Math.floor((e.clientY - r.top) * cv.height / r.height);
+    var p = cv.getContext("2d", {willReadFrequently: true}).getImageData(x, y, 1, 1).data;
+    var h = hex(p[0], p[1], p[2]).toUpperCase();
+    $("imt-pk-sw").style.background = h;
+    $("imt-pk-txt").textContent = h + " · rgb(" + p[0] + ", " + p[1] + ", " + p[2] + ")" + ((await copy(h)) ? " · copié ✓" : "");
+    $("imt-picked").hidden = false;
+  });
+
+  /* ---------- Événements ---------- */
+  var drop = $("imt-drop");
+  $("imt-pick").addEventListener("click", function () { $("imt-file").click(); });
+  $("imt-file").addEventListener("change", function () { add(this.files); this.value = ""; });
+  ["dragenter", "dragover"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files) add(e.dataTransfer.files); });
+  root.addEventListener("paste", function (e) {
+    var f = Array.from((e.clipboardData || {}).files || []);
+    if (f.length) add(f);
+  });
+  $("imt-q").addEventListener("input", function () { $("imt-qv").textContent = this.value; renderAll(); });
+  ["imt-fmt", "imt-mode", "imt-noup", "imt-bg"].forEach(function (id) { $(id).addEventListener("change", renderAll); });
+  $("imt-size").addEventListener("input", renderAll);
+  $("imt-mode").addEventListener("change", function () {
+    var m = this.value, s = $("imt-size");
+    s.disabled = m === "none";
+    if (m === "pct" && +s.value > 100) s.value = 50;
+    if (m !== "pct" && m !== "none" && +s.value <= 100) s.value = 1920;
+  });
+  $("imt-all").addEventListener("click", async function () {
+    var ok = items.filter(function (i) { return i.out; }), btn = this;
+    btn.disabled = true;
+    for (var i = 0; i !== ok.length; i++) {
+      btn.textContent = "Téléchargement " + (i + 1) + " / " + ok.length + "…";
+      save(ok[i]);
+      await new Promise(function (r) { setTimeout(r, 400); });
+    }
+    btn.textContent = "Tout télécharger"; btn.disabled = false;
+  });
+  $("imt-clear").addEventListener("click", function () { items.slice().forEach(remove); });
+})();
+</script>
+</div>
+<script>
+// Dans le site : pas de barre de défilement, et la page reçoit la hauteur de l'outil
+(function(){
+  if(window.parent===window)return;
+  document.documentElement.style.overflow='hidden';
+  var outil=document.getElementById('outil'),derniere=0;
+  function envoyer(){
+    var h=Math.ceil(outil.getBoundingClientRect().height);
+    if(h===derniere)return;
+    derniere=h;
+    window.parent.postMessage({type:'captain:hauteur',hauteur:h},'*');
+  }
+  new ResizeObserver(envoyer).observe(outil);
+  envoyer();
+})();
+</script>
+</body>
+</html>
